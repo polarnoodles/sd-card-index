@@ -3,51 +3,104 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
   <title>SD Card Index</title>
   <style>
     :root {
-      --bg: #0f141c;
-      --surface: #18202c;
-      --surface-hover: #202a3a;
-      --text: #eef2f7;
-      --muted: #93a1b5;
+      --bg: #0b111b;
+      --bg-top: #111b2b;
+      --surface: #141d2b;
+      --surface-elevated: #192436;
+      --surface-hover: #1b283b;
+      --chip-bg: #0d1521;
+      --text: #edf2f7;
+      --text-soft: #d5dfec;
+      --muted: #8b9bb4;
+      --border: #233146;
+      --border-strong: #324766;
       --accent: #38bdf8;
-      --border: #2a3648;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --accent-border: rgba(56, 189, 248, 0.45);
       --live: #22c55e;
       --offline: #f59e0b;
+      --error: #ef4444;
+      --radius: 14px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background: var(--bg);
+    }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 420px at 12% -10%, rgba(56, 189, 248, 0.08), transparent 60%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 320px);
       color: var(--text);
-      padding: 20px;
       min-height: 100vh;
+      padding: 20px 22px 28px;
+      -webkit-font-smoothing: antialiased;
     }
 
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Header */
     header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 12px 16px;
       margin-bottom: 18px;
     }
 
-    h1 { font-size: 1.5rem; font-weight: 700; }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .summary {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
     .status {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.85rem;
-      color: var(--muted);
+      font-size: 0.82rem;
+      color: var(--text-soft);
       background: var(--surface);
-      padding: 6px 12px;
-      border-radius: 999px;
       border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .dot {
@@ -55,92 +108,401 @@
       height: 8px;
       border-radius: 50%;
       background: var(--muted);
+      flex-shrink: 0;
     }
-    .dot.live { background: var(--live); }
-    .dot.offline { background: var(--offline); }
 
-    #search {
-      width: 100%;
-      max-width: 480px;
-      padding: 12px 16px;
-      border-radius: 10px;
+    .dot.live {
+      background: var(--live);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.55);
+    }
+
+    .dot.offline {
+      background: var(--offline);
+    }
+
+    .dot.error {
+      background: var(--error);
+    }
+
+    .dot.syncing {
+      background: var(--accent);
+      animation: pulse 1.1s ease-in-out infinite;
+    }
+
+    .status-time {
+      color: var(--muted);
+      padding-left: 6px;
+      border-left: 1px solid var(--border);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
+      color: var(--text-soft);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
       color: var(--text);
-      font-size: 1rem;
-      margin-bottom: 20px;
-      outline: none;
-    }
-    #search:focus { border-color: var(--accent); }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 16px;
     }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+    .icon-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .icon-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn.spinning svg {
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* Search & Quick Card Filters */
+    .controls {
       display: flex;
       flex-direction: column;
       gap: 12px;
+      margin-bottom: 18px;
     }
-    .card:hover { background: var(--surface-hover); }
 
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
+    .search-wrap {
+      position: relative;
+      max-width: 560px;
+      width: 100%;
     }
-    .card-title { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
-    .card-meta { font-size: 0.85rem; color: var(--muted); }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 17px;
+      height: 17px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    #search {
+      width: 100%;
+      height: 46px;
+      padding: 0 44px 0 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.98rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    #search::placeholder {
+      color: var(--muted);
+    }
+
+    #search:focus {
+      border-color: var(--accent);
+      background: var(--surface-elevated);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    #search::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    #clear-search {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    #clear-search.visible {
+      display: inline-flex;
+    }
+
+    #clear-search:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    #clear-search svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .pill {
+      flex-shrink: 0;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-soft);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: #ffffff;
+    }
+
+    /* Notice Banner */
+    .notice {
+      display: none;
+      margin-bottom: 16px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.1);
+      color: #fde68a;
+    }
+
+    .notice.error {
+      border-color: rgba(239, 68, 68, 0.38);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fecaca;
+    }
+
+    .notice.visible {
+      display: block;
+    }
+
+    /* Card Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 40%), var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .card:hover {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 40%), var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-count {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-theme {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.35;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-theme.match {
+      color: var(--text);
+    }
+
+    .card-divider {
+      height: 1px;
+      background: var(--border);
+    }
 
     .games {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 7px;
     }
+
     .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
       font-size: 0.85rem;
-      background: var(--bg);
+      line-height: 1.25;
+      color: var(--text-soft);
+      background: var(--chip-bg);
       border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
-    .chip-size {
-      font-size: 0.75rem;
+
+    .chip.match {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .chip.dim {
+      opacity: 0.36;
+    }
+
+    .no-games {
+      font-size: 0.85rem;
       color: var(--muted);
+      font-style: italic;
     }
 
     .empty {
-      color: var(--muted);
-      font-size: 1rem;
-      padding: 40px 0;
-      text-align: center;
       grid-column: 1 / -1;
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.98rem;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      line-height: 1.5;
+    }
+
+    .empty code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+      color: var(--text);
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1 id="page-title">SD Card Index</h1>
-    <div class="status">
-      <span class="dot" id="status-dot"></span>
-      <span id="status-text">Loading...</span>
-    </div>
-  </header>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1 id="page-title">SD Card Index</h1>
+        <div class="summary" id="summary">Loading cards…</div>
+      </div>
 
-  <input type="search" id="search" placeholder="Search games or card numbers..." />
-  <div id="grid" class="grid"></div>
+      <div class="header-actions">
+        <div class="status" role="status" aria-live="polite">
+          <span class="dot syncing" id="status-dot"></span>
+          <span id="status-text">Syncing…</span>
+          <span class="status-time" id="status-time" hidden></span>
+        </div>
+
+        <button class="icon-btn" id="refresh-btn" type="button" title="Refresh from Google Sheet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Search and filters">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="search"
+          id="search"
+          placeholder="Search games, themes, or cards..."
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        <button id="clear-search" type="button" aria-label="Clear search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="pills" id="filter-pills" role="tablist" aria-label="Filter by SD card"></div>
+    </section>
+
+    <div class="notice" id="notice" role="alert"></div>
+    <main class="grid" id="grid"></main>
+  </div>
 
   <script>
     // ============================================================
@@ -150,34 +512,73 @@
       // Title shown at the top of the page and in the browser tab
       title: "SD Card Index",
 
-      // Search box placeholder text
-      searchPlaceholder: "Search games or card numbers...",
+      // Prefix added in front of card IDs like "0", "1", "2" (leave "" for no prefix)
+      cardPrefix: "Card ",
 
-      // Optional: change the highlight color (hex code)
+      // Search box placeholder text
+      searchPlaceholder: "Search games, themes, or cards...",
+
+      // Highlight color (hex code, e.g. #38bdf8, #a78bfa, #34d399)
       accentColor: "#38bdf8",
 
-      // UPDATE THIS URL with your own Google Sheet CSV link (File -> Share -> Publish to web -> Choose sheet -> .csv)
-      // Sample template sheet: https://docs.google.com/spreadsheets/d/148ce1T6ga-6A-9OGfWelTtcoJZrg1GWG5XojVGWDSkY/edit?gid=747557663#gid=747557663
+      // UPDATE THIS URL with your own Google Sheet CSV link:
+      // File -> Share -> Publish to web -> Choose your 3-column summary tab -> Comma-separated values (.csv)
+      // Sample sheet: https://docs.google.com/spreadsheets/d/148ce1T6ga-6A-9OGfWelTtcoJZrg1GWG5XojVGWDSkY/edit?gid=747557663#gid=747557663
       csvUrl: "https://docs.google.com/spreadsheets/d/148ce1T6ga-6A-9OGfWelTtcoJZrg1GWG5XojVGWDSkY/export?format=csv&gid=747557663", // <-- Replace this with your own published CSV URL
 
-      // Local cache key (bump version if you change sheet format or layout)
-      storageKey: "sd_card_index_cache_v2"
+      // Local cache key (bump version if you change sheet format)
+      storageKey: "sd_card_index_cache_v3",
+
+      // Network timeout (ms) so offline / flaky Wi-Fi falls back cleanly
+      fetchTimeoutMs: 8000
     };
     // ============================================================
 
-    document.title = CONFIG.title;
-    document.getElementById("page-title").textContent = CONFIG.title;
-    document.getElementById("search").placeholder = CONFIG.searchPlaceholder;
-    if (CONFIG.accentColor) {
-      document.documentElement.style.setProperty("--accent", CONFIG.accentColor);
-    }
+    const ALL_CARDS = "__ALL__";
 
+    const pageTitle = document.getElementById("page-title");
+    const summaryEl = document.getElementById("summary");
     const statusDot = document.getElementById("status-dot");
     const statusText = document.getElementById("status-text");
+    const statusTime = document.getElementById("status-time");
+    const refreshBtn = document.getElementById("refresh-btn");
     const searchInput = document.getElementById("search");
-    const grid = document.getElementById("grid");
+    const clearBtn = document.getElementById("clear-search");
+    const pillsEl = document.getElementById("filter-pills");
+    const noticeEl = document.getElementById("notice");
+    const gridEl = document.getElementById("grid");
 
     let allCards = [];
+    let activeCardKey = ALL_CARDS;
+    let isFetching = false;
+
+    function hexToRgb(hex) {
+      if (typeof hex !== "string") return null;
+      let clean = hex.trim().replace(/^#/, "");
+      if (clean.length === 3) {
+        clean = clean.split("").map(ch => ch + ch).join("");
+      }
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+      return {
+        r: parseInt(clean.slice(0, 2), 16),
+        g: parseInt(clean.slice(2, 4), 16),
+        b: parseInt(clean.slice(4, 6), 16)
+      };
+    }
+
+    function applyConfig() {
+      document.title = CONFIG.title;
+      pageTitle.textContent = CONFIG.title;
+      searchInput.placeholder = CONFIG.searchPlaceholder;
+      if (CONFIG.accentColor) {
+        document.documentElement.style.setProperty("--accent", CONFIG.accentColor);
+        const rgb = hexToRgb(CONFIG.accentColor);
+        if (rgb) {
+          document.documentElement.style.setProperty("--accent-soft", `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.16)`);
+          document.documentElement.style.setProperty("--accent-border", `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.48)`);
+        }
+      }
+    }
 
     function escapeHTML(str) {
       return String(str ?? "")
@@ -188,144 +589,371 @@
         .replace(/'/g, "&#39;");
     }
 
-    function setStatus(mode, text) {
-      statusDot.className = "dot " + mode;
-      statusText.textContent = text;
+    function formatTimestamp(ms) {
+      if (!ms || !Number.isFinite(ms)) return "";
+      const d = new Date(ms);
+      const now = new Date();
+      const sameDay =
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate();
+
+      if (sameDay) {
+        return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      }
+      return d.toLocaleDateString([], { month: "short", day: "numeric" });
     }
 
-    function parseCSV(text) {
+    function setStatus(mode, text, updatedAt) {
+      statusDot.className = "dot " + mode;
+      statusText.textContent = text;
+      const formatted = formatTimestamp(updatedAt);
+      if (formatted) {
+        statusTime.textContent = formatted;
+        statusTime.hidden = false;
+      } else {
+        statusTime.hidden = true;
+      }
+    }
+
+    function showNotice(message, type = "warn") {
+      if (!message) {
+        noticeEl.textContent = "";
+        noticeEl.className = "notice";
+        return;
+      }
+      noticeEl.textContent = message;
+      noticeEl.className = type === "error" ? "notice error visible" : "notice visible";
+    }
+
+    function readCache() {
+      try {
+        const raw = localStorage.getItem(CONFIG.storageKey);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.csvText === "string") {
+          return { csvText: parsed.csvText, updatedAt: parsed.updatedAt || null };
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    }
+
+    function writeCache(csvText, updatedAt) {
+      try {
+        localStorage.setItem(CONFIG.storageKey, JSON.stringify({ csvText, updatedAt }));
+      } catch {
+        // Ignore quota / storage errors gracefully
+      }
+    }
+
+    function parseCSV(input) {
+      const text = String(input ?? "").replace(/^\uFEFF/, "");
       const rows = [];
-      let row = [], cell = "", inQuotes = false;
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
 
       for (let i = 0; i < text.length; i++) {
         const ch = text[i];
         const next = text[i + 1];
+
         if (ch === '"' && inQuotes && next === '"') {
-          cell += '"'; i++;
+          cell += '"';
+          i++;
         } else if (ch === '"') {
           inQuotes = !inQuotes;
         } else if (ch === "," && !inQuotes) {
-          row.push(cell.trim()); cell = "";
+          row.push(cell.trim());
+          cell = "";
         } else if ((ch === "\n" || ch === "\r") && !inQuotes) {
           if (ch === "\r" && next === "\n") i++;
-          row.push(cell.trim()); cell = "";
+          row.push(cell.trim());
+          cell = "";
           if (row.some(c => c !== "")) rows.push(row);
           row = [];
         } else {
           cell += ch;
         }
       }
+
       if (cell.length > 0 || row.length > 0) {
         row.push(cell.trim());
         if (row.some(c => c !== "")) rows.push(row);
       }
+
       return rows;
+    }
+
+    function formatCardTitle(rawCard) {
+      const label = rawCard || "Unlabeled";
+      const prefix = CONFIG.cardPrefix || "";
+      if (!prefix) return label;
+      const cleanPrefix = prefix.trim().toLowerCase();
+      if (cleanPrefix && label.toLowerCase().startsWith(cleanPrefix)) {
+        return label;
+      }
+      return `${prefix}${label}`;
     }
 
     function buildCards(csvText) {
       const rows = parseCSV(csvText);
       if (rows.length < 2) return [];
 
-      // Expects 3 columns per row: Game | Size (GB) | Card #
-      const map = new Map();
-
+      const cards = [];
+      // Expects 3 columns, one card per row: Card | Card theme | Games
       for (let i = 1; i < rows.length; i++) {
-        const [game = "", sizeRaw = "", cardRaw = ""] = rows[i];
-        if (!game) continue;
+        const [cardRaw = "", themeRaw = "", gamesRaw = ""] = rows[i];
+        if (cardRaw === "" && themeRaw === "" && gamesRaw === "") continue;
 
-        const cardId = cardRaw || "Unassigned";
-        const sizeNum = parseFloat(sizeRaw);
-        const size = Number.isFinite(sizeNum) ? sizeNum : 0;
+        const games = gamesRaw
+          .split(/[\n,;]+/)
+          .map(g => g.trim())
+          .filter(Boolean);
 
-        if (!map.has(cardId)) {
-          map.set(cardId, { card: cardId, totalGB: 0, games: [] });
-        }
-        const entry = map.get(cardId);
-        entry.games.push({ name: game, sizeRaw });
-        entry.totalGB += size;
+        cards.push({
+          key: `${i}::${cardRaw}`,
+          card: cardRaw,
+          displayTitle: formatCardTitle(cardRaw),
+          theme: themeRaw,
+          games
+        });
       }
 
-      // Sort cards numerically (0, 1, 2...) when possible
-      return Array.from(map.values()).sort((a, b) =>
+      // Sort cards numerically when possible (0, 1, 2... 10)
+      return cards.sort((a, b) =>
         a.card.localeCompare(b.card, undefined, { numeric: true, sensitivity: "base" })
       );
     }
 
-    function formatGB(num) {
-      return Number.isInteger(num) ? `${num} GB` : `${num.toFixed(1)} GB`;
+    function plural(count, singular, pluralForm) {
+      return `${count} ${count === 1 ? singular : pluralForm}`;
     }
 
-    function render(filter = "") {
-      const q = filter.trim().toLowerCase();
-
-      const filtered = allCards
-        .map(c => {
-          const cardLabel = `card ${c.card}`.toLowerCase();
-          const cardMatches = !q || c.card.toLowerCase().includes(q) || cardLabel.includes(q);
-          const matchingGames = cardMatches
-            ? c.games
-            : c.games.filter(g => g.name.toLowerCase().includes(q));
-
-          if (matchingGames.length === 0) return null;
-          return { ...c, displayGames: matchingGames };
-        })
-        .filter(Boolean);
-
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="empty">No matching cards or games found.</div>`;
+    function renderPills() {
+      if (allCards.length <= 1) {
+        pillsEl.innerHTML = "";
         return;
       }
 
-      grid.innerHTML = filtered.map(c => `
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Card ${escapeHTML(c.card)}</div>
-            <div class="card-meta">${c.games.length} items · ${formatGB(c.totalGB)}</div>
-          </div>
-          <div class="games">
-            ${c.displayGames.map(g => `
-              <span class="chip">
-                <span>${escapeHTML(g.name)}</span>
-                ${g.sizeRaw ? `<span class="chip-size">${escapeHTML(g.sizeRaw)}G</span>` : ""}
-              </span>
-            `).join("")}
-          </div>
-        </div>
-      `).join("");
-    }
+      const buttons = [
+        `<button class="pill${activeCardKey === ALL_CARDS ? " active" : ""}" type="button" role="tab" aria-selected="${activeCardKey === ALL_CARDS}" data-key="${ALL_CARDS}">All Cards</button>`
+      ];
 
-    searchInput.addEventListener("input", () => render(searchInput.value));
-
-    async function init() {
-      const cached = localStorage.getItem(CONFIG.storageKey);
-      if (cached) {
-        allCards = buildCards(cached);
-        render(searchInput.value);
-        setStatus("offline", "Offline cache");
+      for (const c of allCards) {
+        const active = activeCardKey === c.key;
+        buttons.push(
+          `<button class="pill${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" data-key="${escapeHTML(c.key)}">${escapeHTML(c.displayTitle)}</button>`
+        );
       }
 
-      if (!CONFIG.csvUrl || CONFIG.csvUrl.includes("PASTE_YOUR")) {
-        setStatus("offline", "Setup needed: paste csvUrl");
-        grid.innerHTML = `<div class="empty">Open <code>index.html</code> and paste your published Google Sheet CSV URL into <code>CONFIG.csvUrl</code>.</div>`;
+      pillsEl.innerHTML = buttons.join("");
+    }
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      clearBtn.classList.toggle("visible", searchInput.value.length > 0);
+
+      if (activeCardKey !== ALL_CARDS && !allCards.some(c => c.key === activeCardKey)) {
+        activeCardKey = ALL_CARDS;
+      }
+
+      renderPills();
+
+      const totalGamesAll = allCards.reduce((sum, c) => sum + c.games.length, 0);
+
+      if (allCards.length === 0) {
+        summaryEl.textContent = "No cards loaded";
         return;
       }
 
-      try {
-        const res = await fetch(CONFIG.csvUrl, { cache: "no-store" });
-        if (!res.ok) throw new Error("Network error");
-        const csvText = await res.text();
-        allCards = buildCards(csvText);
-        localStorage.setItem(CONFIG.storageKey, csvText);
-        render(searchInput.value);
-        setStatus("live", "Live");
-      } catch (err) {
-        if (!cached) {
-          setStatus("offline", "Offline (no cache yet)");
-          grid.innerHTML = `<div class="empty">Connect to Wi-Fi once to load and cache your SD card list.</div>`;
-        } else {
-          setStatus("offline", "Offline cache");
+      const filtered = [];
+      let matchingGameHits = 0;
+
+      for (const c of allCards) {
+        if (activeCardKey !== ALL_CARDS && c.key !== activeCardKey) continue;
+
+        const cardMatches = q !== "" && (
+          c.card.toLowerCase().includes(q) ||
+          c.displayTitle.toLowerCase().includes(q)
+        );
+        const themeMatches = q !== "" && c.theme.toLowerCase().includes(q);
+        const gameHits = q !== ""
+          ? c.games.filter(g => g.toLowerCase().includes(q)).length
+          : 0;
+
+        if (q === "" || cardMatches || themeMatches || gameHits > 0) {
+          matchingGameHits += gameHits;
+          filtered.push({ card: c, cardMatches, themeMatches });
         }
       }
+
+      if (q === "" && activeCardKey === ALL_CARDS) {
+        summaryEl.textContent = `${plural(allCards.length, "card", "cards")} · ${plural(totalGamesAll, "game", "games")}`;
+      } else if (q !== "") {
+        const hitLabel = matchingGameHits > 0 ? ` · ${plural(matchingGameHits, "matching game", "matching games")}` : "";
+        summaryEl.textContent = `Showing ${filtered.length} of ${plural(allCards.length, "card", "cards")}${hitLabel}`;
+      } else {
+        const selectedGames = filtered.reduce((sum, item) => sum + item.card.games.length, 0);
+        summaryEl.textContent = `Filtered to ${plural(selectedGames, "game", "games")} on 1 card`;
+      }
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `<div class="empty">No matching cards, themes, or games for “${escapeHTML(searchInput.value.trim())}”.</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map(({ card: c, cardMatches, themeMatches }) => {
+        const gameChips = c.games.length === 0
+          ? `<span class="no-games">No games listed yet</span>`
+          : c.games.map(g => {
+              const isMatch = q !== "" && g.toLowerCase().includes(q);
+              const isDim = q !== "" && !cardMatches && !themeMatches && !isMatch;
+              const cls = isMatch ? "chip match" : isDim ? "chip dim" : "chip";
+              return `<span class="${cls}">${escapeHTML(g)}</span>`;
+            }).join("");
+
+        const middleRow = c.theme
+          ? `<div class="card-theme${themeMatches ? " match" : ""}">${escapeHTML(c.theme)}</div>`
+          : `<div class="card-divider"></div>`;
+
+        return `
+          <article class="card">
+            <div class="card-top">
+              <div class="card-title">${escapeHTML(c.displayTitle)}</div>
+              <span class="card-count">${plural(c.games.length, "game", "games")}</span>
+            </div>
+            ${middleRow}
+            <div class="games">${gameChips}</div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function fetchLatest(cached) {
+      if (isFetching) return;
+
+      if (!CONFIG.csvUrl || /PASTE_YOUR|YOUR_PUBLISHED/i.test(CONFIG.csvUrl)) {
+        setStatus("error", "Setup needed");
+        showNotice("Open index.html and paste your published Google Sheet CSV URL into CONFIG.csvUrl.", "error");
+        if (!cached) {
+          gridEl.innerHTML = `<div class="empty">Paste your published Google Sheet CSV URL into <code>CONFIG.csvUrl</code> inside <code>index.html</code>, then commit and reload.</div>`;
+        }
+        return;
+      }
+
+      isFetching = true;
+      refreshBtn.disabled = true;
+      refreshBtn.classList.add("spinning");
+      if (!cached) {
+        setStatus("syncing", "Syncing…");
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), CONFIG.fetchTimeoutMs);
+
+      try {
+        const res = await fetch(CONFIG.csvUrl, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const csvText = await res.text();
+        if (/^\s*<(?:!doctype|html|head|body)\b/i.test(csvText)) {
+          throw new Error("URL returned HTML instead of CSV. Make sure the sheet is published as .csv or shared as 'Anyone with the link'.");
+        }
+
+        const cards = buildCards(csvText);
+        if (cards.length === 0) {
+          setStatus("error", "No rows found");
+          showNotice("Connected to the CSV, but found no card rows below Row 1. Verify your sheet uses 3 columns: Card | Card theme | Games.");
+          if (!cached) {
+            gridEl.innerHTML = `<div class="empty">Your CSV loaded, but no cards were found below the header row.</div>`;
+          }
+          return;
+        }
+
+        const now = Date.now();
+        allCards = cards;
+        writeCache(csvText, now);
+        showNotice("");
+        setStatus("live", "Live", now);
+        render();
+      } catch (err) {
+        const isHtmlErr = err && typeof err.message === "string" && err.message.includes("HTML instead of CSV");
+        if (cached) {
+          setStatus("offline", "Offline cache", cached.updatedAt);
+          if (isHtmlErr) {
+            showNotice(err.message, "error");
+          } else {
+            showNotice("");
+          }
+        } else {
+          setStatus("offline", "Offline (no cache yet)");
+          const msg = isHtmlErr
+            ? err.message
+            : "Connect to Wi-Fi once to load and cache your SD card list.";
+          showNotice(isHtmlErr ? err.message : "", isHtmlErr ? "error" : "warn");
+          gridEl.innerHTML = `<div class="empty">${escapeHTML(msg)}</div>`;
+        }
+      } finally {
+        clearTimeout(timeoutId);
+        isFetching = false;
+        refreshBtn.disabled = false;
+        refreshBtn.classList.remove("spinning");
+      }
+    }
+
+    searchInput.addEventListener("input", render);
+
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      render();
+      searchInput.focus();
+    });
+
+    pillsEl.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-key]");
+      if (!btn) return;
+      activeCardKey = btn.dataset.key;
+      render();
+    });
+
+    refreshBtn.addEventListener("click", () => {
+      fetchLatest(readCache());
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "/" && document.activeElement !== searchInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape") {
+        if (searchInput.value !== "") {
+          searchInput.value = "";
+          render();
+        } else if (activeCardKey !== ALL_CARDS) {
+          activeCardKey = ALL_CARDS;
+          render();
+        }
+      }
+    });
+
+    function init() {
+      applyConfig();
+      const cached = readCache();
+      if (cached) {
+        allCards = buildCards(cached.csvText);
+        if (allCards.length > 0) {
+          setStatus("offline", "Offline cache", cached.updatedAt);
+          render();
+        }
+      }
+      fetchLatest(cached);
     }
 
     init();
