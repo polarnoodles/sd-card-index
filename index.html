@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SD Card Index</title>
+  <style>
+    :root {
+      --bg: #0f141c;
+      --surface: #18202c;
+      --surface-hover: #202a3a;
+      --text: #eef2f7;
+      --muted: #93a1b5;
+      --accent: #38bdf8;
+      --border: #2a3648;
+      --live: #22c55e;
+      --offline: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 { font-size: 1.5rem; font-weight: 700; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.live { background: var(--live); }
+    .dot.offline { background: var(--offline); }
+
+    #search {
+      width: 100%;
+      max-width: 480px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 20px;
+      outline: none;
+    }
+    #search:focus { border-color: var(--accent); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card:hover { background: var(--surface-hover); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .card-title { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
+    .card-meta { font-size: 0.85rem; color: var(--muted); }
+
+    .games {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .chip-size {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 1rem;
+      padding: 40px 0;
+      text-align: center;
+      grid-column: 1 / -1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="page-title">SD Card Index</h1>
+    <div class="status">
+      <span class="dot" id="status-dot"></span>
+      <span id="status-text">Loading...</span>
+    </div>
+  </header>
+
+  <input type="search" id="search" placeholder="Search games or card numbers..." />
+  <div id="grid" class="grid"></div>
+
+  <script>
+    // ============================================================
+    // CONFIG — Only edit this section!
+    // ============================================================
+    const CONFIG = {
+      // Title shown at the top of the page and in the browser tab
+      title: "SD Card Index",
+
+      // Search box placeholder text
+      searchPlaceholder: "Search games or card numbers...",
+
+      // Optional: change the highlight color (hex code)
+      accentColor: "#38bdf8",
+
+      // UPDATE THIS URL with your own Google Sheet CSV link (File -> Share -> Publish to web -> Choose sheet -> .csv)
+      // Sample template sheet: https://docs.google.com/spreadsheets/d/148ce1T6ga-6A-9OGfWelTtcoJZrg1GWG5XojVGWDSkY/edit?gid=747557663#gid=747557663
+      csvUrl: "https://docs.google.com/spreadsheets/d/148ce1T6ga-6A-9OGfWelTtcoJZrg1GWG5XojVGWDSkY/export?format=csv&gid=747557663", // <-- Replace this with your own published CSV URL
+
+      // Local cache key (bump version if you change sheet format or layout)
+      storageKey: "sd_card_index_cache_v2"
+    };
+    // ============================================================
+
+    document.title = CONFIG.title;
+    document.getElementById("page-title").textContent = CONFIG.title;
+    document.getElementById("search").placeholder = CONFIG.searchPlaceholder;
+    if (CONFIG.accentColor) {
+      document.documentElement.style.setProperty("--accent", CONFIG.accentColor);
+    }
+
+    const statusDot = document.getElementById("status-dot");
+    const statusText = document.getElementById("status-text");
+    const searchInput = document.getElementById("search");
+    const grid = document.getElementById("grid");
+
+    let allCards = [];
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function setStatus(mode, text) {
+      statusDot.className = "dot " + mode;
+      statusText.textContent = text;
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') {
+          cell += '"'; i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          row.push(cell.trim()); cell = "";
+        } else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(cell.trim()); cell = "";
+          if (row.some(c => c !== "")) rows.push(row);
+          row = [];
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        if (row.some(c => c !== "")) rows.push(row);
+      }
+      return rows;
+    }
+
+    function buildCards(csvText) {
+      const rows = parseCSV(csvText);
+      if (rows.length < 2) return [];
+
+      // Expects 3 columns per row: Game | Size (GB) | Card #
+      const map = new Map();
+
+      for (let i = 1; i < rows.length; i++) {
+        const [game = "", sizeRaw = "", cardRaw = ""] = rows[i];
+        if (!game) continue;
+
+        const cardId = cardRaw || "Unassigned";
+        const sizeNum = parseFloat(sizeRaw);
+        const size = Number.isFinite(sizeNum) ? sizeNum : 0;
+
+        if (!map.has(cardId)) {
+          map.set(cardId, { card: cardId, totalGB: 0, games: [] });
+        }
+        const entry = map.get(cardId);
+        entry.games.push({ name: game, sizeRaw });
+        entry.totalGB += size;
+      }
+
+      // Sort cards numerically (0, 1, 2...) when possible
+      return Array.from(map.values()).sort((a, b) =>
+        a.card.localeCompare(b.card, undefined, { numeric: true, sensitivity: "base" })
+      );
+    }
+
+    function formatGB(num) {
+      return Number.isInteger(num) ? `${num} GB` : `${num.toFixed(1)} GB`;
+    }
+
+    function render(filter = "") {
+      const q = filter.trim().toLowerCase();
+
+      const filtered = allCards
+        .map(c => {
+          const cardLabel = `card ${c.card}`.toLowerCase();
+          const cardMatches = !q || c.card.toLowerCase().includes(q) || cardLabel.includes(q);
+          const matchingGames = cardMatches
+            ? c.games
+            : c.games.filter(g => g.name.toLowerCase().includes(q));
+
+          if (matchingGames.length === 0) return null;
+          return { ...c, displayGames: matchingGames };
+        })
+        .filter(Boolean);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty">No matching cards or games found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Card ${escapeHTML(c.card)}</div>
+            <div class="card-meta">${c.games.length} items · ${formatGB(c.totalGB)}</div>
+          </div>
+          <div class="games">
+            ${c.displayGames.map(g => `
+              <span class="chip">
+                <span>${escapeHTML(g.name)}</span>
+                ${g.sizeRaw ? `<span class="chip-size">${escapeHTML(g.sizeRaw)}G</span>` : ""}
+              </span>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    searchInput.addEventListener("input", () => render(searchInput.value));
+
+    async function init() {
+      const cached = localStorage.getItem(CONFIG.storageKey);
+      if (cached) {
+        allCards = buildCards(cached);
+        render(searchInput.value);
+        setStatus("offline", "Offline cache");
+      }
+
+      if (!CONFIG.csvUrl || CONFIG.csvUrl.includes("PASTE_YOUR")) {
+        setStatus("offline", "Setup needed: paste csvUrl");
+        grid.innerHTML = `<div class="empty">Open <code>index.html</code> and paste your published Google Sheet CSV URL into <code>CONFIG.csvUrl</code>.</div>`;
+        return;
+      }
+
+      try {
+        const res = await fetch(CONFIG.csvUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error("Network error");
+        const csvText = await res.text();
+        allCards = buildCards(csvText);
+        localStorage.setItem(CONFIG.storageKey, csvText);
+        render(searchInput.value);
+        setStatus("live", "Live");
+      } catch (err) {
+        if (!cached) {
+          setStatus("offline", "Offline (no cache yet)");
+          grid.innerHTML = `<div class="empty">Connect to Wi-Fi once to load and cache your SD card list.</div>`;
+        } else {
+          setStatus("offline", "Offline cache");
+        }
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
