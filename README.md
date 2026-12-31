@@ -2,7 +2,6 @@
 
 A lightweight, full-screen, offline-capable **SD Card Index** web app that launches right inside **Steam Deck Gaming Mode** like a native app. Powered by a single `index.html` file and a Google Sheet.
 
----
 
 ## Why I Built This
 If you juggle multiple microSD cards on a Steam Deck, it’s way too easy to forget which game is living on which card. Instead of swapping cards blindly or squinting at a spreadsheet on your phone, this gives you a fast, searchable card grid right in Gaming Mode:
@@ -12,7 +11,7 @@ If you juggle multiple microSD cards on a Steam Deck, it’s way too easy to for
 * **Clean & full-screen:** Launching Chromium with `--kiosk` hides the address bar, tabs, and menus—it just opens straight to the searchable card grid.
 * **Why Chromium instead of Firefox:** Firefox Flatpak shortcuts can be finicky in Gaming Mode (sometimes failing silently with no flash when launched with `--kiosk`). Chromium plays nicely with Steam right away.
 
----
+--
 
 ## Google Sheet Format (3 Columns, One Game Per Row)
 
